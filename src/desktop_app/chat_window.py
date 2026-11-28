@@ -136,6 +136,25 @@ class ChatSizeGrip(QSizeGrip):
         painter.drawLine(10, 12, 12, 10)
 
 
+def bottom_right_position(
+    screen_width: int,
+    screen_height: int,
+    width: int = 380,
+    height: int = 520,
+    margin_right: int = 16,
+    margin_bottom: int = 60,
+) -> tuple[int, int]:
+    """Top-left corner for a window docked in the right-bottom corner.
+
+    The window sits ``margin_right`` pixels from the right edge and
+    ``margin_bottom`` pixels from the bottom edge. A screen smaller than
+    the window clamps the position to (0, 0) so it never goes off-screen.
+    """
+    x = max(0, screen_width - width - margin_right)
+    y = max(0, screen_height - height - margin_bottom)
+    return x, y
+
+
 def get_hot_window_messages() -> list:
     """Thin wrapper around ``jarvis.daemon.get_hot_window_messages``.
 
@@ -368,6 +387,9 @@ class ChatWindow(QMainWindow):
         self.setMinimumSize(380, 560)
         available = self.screen().availableGeometry()
         self.resize(min(480, available.width()), min(800, available.height()))
+        # Floating text window: bottom-right, always on top, no mic.
+        # Off by default; the tray toggles it via set_floating().
+        self._floating = False
         self.setStyleSheet(JARVIS_THEME_STYLESHEET + CHAT_THEME_STYLESHEET)
         self._submit_fn = submit_fn
         # Subprocess mode routes cancellation to the daemon the same way it
@@ -555,6 +577,41 @@ class ChatWindow(QMainWindow):
         self._hot_window_seeded = False
         self.set_daemon_available(daemon_available)
         self.input_widget.setFocus()
+
+    # --- Floating text window ------------------------------------------
+
+    @property
+    def is_floating(self) -> bool:
+        """Whether the window is docked bottom-right and always on top."""
+        return self._floating
+
+    def move_to_bottom_right(self) -> None:
+        """Move the window to the right-bottom corner of the screen."""
+        available = self.screen().availableGeometry()
+        x, y = bottom_right_position(
+            available.width(), available.height(), self.width(), self.height()
+        )
+        self.move(available.x() + x, available.y() + y)
+
+    def set_floating(self, enabled: bool) -> None:
+        """Dock the window bottom-right and keep it always on top.
+
+        The same window and the same shared conversation: typing here
+        sends through the same submit path as the normal chat window,
+        and replies stay silent (no microphone, no speech output).
+        Turning floating off clears the always-on-top flag and leaves
+        the window where it is.
+        """
+        self._floating = enabled
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, enabled)
+        if enabled:
+            self.resize(380, 520)
+            self.move_to_bottom_right()
+        # Window flags only take effect once the window is shown again.
+        self.show()
+        if enabled:
+            self.raise_()
+            self.activateWindow()
 
     # --- Sending --------------------------------------------------------
 
