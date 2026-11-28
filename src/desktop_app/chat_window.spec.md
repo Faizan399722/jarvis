@@ -246,12 +246,27 @@ the message-ordinal anchor assumes the transcript and the memory hold the
 same user turns — which holds in bundled mode and in subprocess mode when the
 window's transcript was not seeded from invisible voice turns.
 
+### Floating text window
+
+The same `ChatWindow` and the same shared conversation can float in the
+right-bottom corner of the screen, always on top, for typing without a
+microphone. `ChatWindow.set_floating(True)` resizes the window to
+380 × 560, moves it 16 px from the right edge and 60 px from the bottom
+edge (`bottom_right_position`), and sets `WindowStaysOnTopHint`.
+`set_floating(False)` clears the always-on-top flag. Floating never
+changes how a message is sent: it uses the same submit path, the same
+daemon lock, and replies stay silent.
+
 ### Tray integration
 
 A `💬 Chat` entry is added to the tray menu, below the existing
 face/logs/memory entries. Clicking it shows (or raises) the `ChatWindow`. The
 window is created lazily on first open and kept alive for the session
 (same lifecycle as `DictationHistoryWindow`).
+
+A checkable `💬 Floating Text Window` entry sits next to it. Ticking it
+shows the chat window floating bottom-right and always on top;
+unticking it clears the always-on-top flag.
 
 The chat window is usable only while the daemon is running. When the tray
 state is starting, stopping, stopped, or has ended unexpectedly, the input and
