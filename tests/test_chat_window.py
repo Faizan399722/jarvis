@@ -1045,4 +1045,65 @@ def test_chat_activity_lines_reach_log_without_protocol_duplicates():
     assert _should_emit_as_log('⌨️ Typed: "Where do I live?"\n')
     assert _should_emit_as_log('🤖 Jarvis\n')
     assert _should_emit_as_log('  London.\n')
-    assert not _should_emit_as_log(CHAT_IPC_PREFIX + '{"type":"complete","data":"London."}\n')
+    assert not _should_emit_as_log(CHAT_IPC_PREFIX + '{"type":"complete","data":"London."}
+')
+
+
+@pytest.mark.unit
+class TestFloatingTextWindow:
+    """Floating text window: bottom-right, always on top, no mic.
+
+    Same ChatWindow and same shared conversation, shown as a small
+    always-on-top window in the right-bottom corner of the screen.
+    """
+
+    def test_bottom_right_position(self, qapp):
+        from desktop_app.chat_window import bottom_right_position
+
+        assert bottom_right_position(1920, 1080) == (1524, 460)
+        assert bottom_right_position(1920, 1080, width=380, height=520) == (1524, 500)
+        # A screen smaller than the window never goes off-screen.
+        assert bottom_right_position(300, 200) == (0, 0)
+
+    def test_set_floating_stays_on_top_bottom_right(self, qapp, monkeypatch):
+        from desktop_app.chat_window import ChatWindow
+        from PyQt6.QtCore import Qt
+
+        monkeypatch.setattr('desktop_app.chat_window.get_hot_window_messages', lambda: [])
+        win = ChatWindow()
+        win.show()
+        win.set_floating(True)
+        assert win.is_floating
+        assert win.windowFlags() & Qt.WindowType.WindowStaysOnTopHint
+        assert win.width() == 380 and win.height() == 560
+        geom = win.screen().availableGeometry()
+        assert win.x() == max(0, geom.width() - 380 - 16)
+        assert win.y() == max(0, geom.height() - 560 - 60)
+        win.close()
+
+    def test_set_floating_off_clears_always_on_top(self, qapp, monkeypatch):
+        from desktop_app.chat_window import ChatWindow
+        from PyQt6.QtCore import Qt
+
+        monkeypatch.setattr('desktop_app.chat_window.get_hot_window_messages', lambda: [])
+        win = ChatWindow()
+        win.show()
+        win.set_floating(True)
+        win.set_floating(False)
+        assert not win.is_floating
+        assert not (win.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
+        win.close()
+
+    def test_floating_window_still_sends_text(self, qapp, monkeypatch):
+        from desktop_app.chat_window import ChatWindow
+
+        monkeypatch.setattr('desktop_app.chat_window.get_hot_window_messages', lambda: [])
+        submitted = []
+        win = ChatWindow(submit_fn=lambda text: submitted.append(text))
+        win.show()
+        win.set_floating(True)
+        win.input_widget.setPlainText("hello floating")
+        win._send()
+        assert submitted == ["hello floating"]
+        assert win.transcript_text() == "hello floating"
+        win.close()
