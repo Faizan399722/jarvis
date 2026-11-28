@@ -1044,9 +1044,8 @@ def test_chat_activity_lines_reach_log_without_protocol_duplicates():
 
     assert _should_emit_as_log('⌨️ Typed: "Where do I live?"\n')
     assert _should_emit_as_log('🤖 Jarvis\n')
-    assert _should_emit_as_log('  London.\n')
-    assert not _should_emit_as_log(CHAT_IPC_PREFIX + '{"type":"complete","data":"London."}
-')
+  assert _should_emit_as_log('  London.\n')
+    assert not _should_emit_as_log(CHAT_IPC_PREFIX + '{"type":"complete","data":"London."}\n')
 
 
 @pytest.mark.unit
