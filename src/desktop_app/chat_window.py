@@ -140,7 +140,7 @@ def bottom_right_position(
     screen_width: int,
     screen_height: int,
     width: int = 380,
-    height: int = 520,
+    height: int = 560,
     margin_right: int = 16,
     margin_bottom: int = 60,
 ) -> tuple[int, int]:
@@ -605,7 +605,7 @@ class ChatWindow(QMainWindow):
         self._floating = enabled
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, enabled)
         if enabled:
-            self.resize(380, 520)
+            self.resize(380, 560)
             self.move_to_bottom_right()
         # Window flags only take effect once the window is shown again.
         self.show()
