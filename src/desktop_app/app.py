@@ -1959,6 +1959,13 @@ class JarvisSystemTray:
         self.chat_action.triggered.connect(self.show_chat)
         self.menu.addAction(self.chat_action)
 
+        # Floating text window action: same chat, docked bottom-right
+        # and always on top, for typing without a microphone.
+        self.floating_chat_action = QAction("💬 Floating Text Window")
+        self.floating_chat_action.setCheckable(True)
+        self.floating_chat_action.triggered.connect(self.show_floating_chat)
+        self.menu.addAction(self.floating_chat_action)
+
         # Face window action
         self.face_action = QAction("👤 Show Face")
         self.face_action.triggered.connect(self.show_face_window)
@@ -2352,6 +2359,17 @@ class JarvisSystemTray:
         self.chat_window.show()
         self.chat_window.raise_()
         self.chat_window.activateWindow()
+
+    def show_floating_chat(self) -> None:
+        """Show the chat window floating bottom-right, always on top.
+
+        The tray action is checkable: ticking it docks the same chat
+        window in the right-bottom corner; unticking it clears the
+        always-on-top flag. Typing works the same either way.
+        """
+        self.show_chat()
+        floating = self.floating_chat_action.isChecked()
+        self.chat_window.set_floating(floating)
 
     def _set_chat_daemon_available(self, available: bool) -> None:
         """Update an existing chat window when the daemon starts or stops."""
